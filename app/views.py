@@ -1,10 +1,14 @@
 import json
 from django.shortcuts import render
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_required, permission_required
 from . import metrics
 
 
 @login_required
+@permission_required(
+    ('products.view_product', 'outflows.view_outflow'),
+    raise_exception=True,
+)
 def home(request):
     product_metrics = metrics.get_product_metrics()
     sales_metrics = metrics.get_sales_metrics()

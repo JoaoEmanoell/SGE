@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang = "pt-br" data-bs-theme="dark">
+<html lang="pt-br" data-bs-theme="dark">
 
     <head>
         <meta charset="UTF-8">
@@ -20,17 +20,35 @@
             {% if user.is_authenticated and request.path != '/login/' %}
                 {% include 'components/_sidebar.html' %}
             {% endif %}
-            
+
             <div class="col py-3">
                 <div class="container mt-4">
                     <main>
+
+                        {% if messages %}
+                            {% for message in messages %}
+                                <div class="alert alert-{% if message.level == DEFAULT_MESSAGE_LEVELS.ERROR %}danger{% elif message.level == DEFAULT_MESSAGE_LEVELS.DEBUG %}secondary{% else %}{{ message.level_tag }}{% endif %} alert-dismissible fade show" role="alert">
+
+                                    {{ message }}
+
+                                    <button type="button"
+                                            class="btn-close"
+                                            data-bs-dismiss="alert"
+                                            aria-label="Fechar">
+                                    </button>
+
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+
                         {% block content %}
                         {% endblock %}
+
                     </main>
                 </div>
-
             </div>
         </div>
+
         {% include 'components/_footer.html' %}
     </body>
 </html>

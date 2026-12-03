@@ -1,83 +1,186 @@
-from django.db.models import Sum, F
+from decimal import Decimal
+
+from django.db.models import Count, Sum
+from django.db.models.functions import TruncDate
 from django.utils import timezone
 from django.utils.formats import number_format
+
 from brands.models import Brand
 from categories.models import Category
 from products.models import Product
 from outflows.models import Outflow
 
 
+def format_money(value):
+    return number_format(
+        value,
+        decimal_pos=2,
+        force_grouping=True
+    )
+
+
 def get_product_metrics():
-    products = Product.objects.all()
-    total_cost_price = sum(product.cost_price * product.quantity for product in products)
-    total_selling_price = sum(product.selling_price * product.quantity for product in products)
-    total_quantity = sum(product.quantity for product in products)
+    products = Product.objects.values_list(
+        'cost_price',
+        'selling_price',
+        'quantity'
+    )
+
+    total_cost_price = Decimal('0.00')
+    total_selling_price = Decimal('0.00')
+    total_quantity = 0
+
+    for cost_price, selling_price, quantity in products.iterator():
+        total_cost_price += cost_price * quantity
+        total_selling_price += selling_price * quantity
+        total_quantity += quantity
+
     total_profit = total_selling_price - total_cost_price
 
     return dict(
-        total_cost_price=number_format(total_cost_price, decimal_pos=2, force_grouping=True),
-        total_selling_price=number_format(total_selling_price, decimal_pos=2, force_grouping=True),
+        total_cost_price=format_money(total_cost_price),
+        total_selling_price=format_money(total_selling_price),
         total_quantity=total_quantity,
-        total_profit=number_format(total_profit, decimal_pos=2, force_grouping=True),
+        total_profit=format_money(total_profit),
     )
 
 
 def get_sales_metrics():
-    total_sales = Outflow.objects.count()
-    total_products_sold = Outflow.objects.aggregate(
-        total_products_sold=Sum('quantity')
-    )['total_products_sold'] or 0
-    total_sales_value = sum(outflow.quantity * outflow.product.selling_price for outflow in Outflow.objects.all())
-    total_sales_cost = sum(outflow.quantity * outflow.product.cost_price for outflow in Outflow.objects.all())
+    outflows = Outflow.objects.values_list(
+        'quantity',
+        'unit_cost_price',
+        'unit_selling_price'
+    )
+
+    total_sales = 0
+    total_products_sold = 0
+    total_sales_value = Decimal('0.00')
+    total_sales_cost = Decimal('0.00')
+    sales_without_snapshot = 0
+    products_without_snapshot = 0
+
+    for quantity, cost_price, selling_price in outflows.iterator():
+        total_sales += 1
+        total_products_sold += quantity
+
+        if cost_price is None or selling_price is None:
+            sales_without_snapshot += 1
+            products_without_snapshot += quantity
+            continue
+
+        total_sales_value += selling_price * quantity
+        total_sales_cost += cost_price * quantity
+
     total_sales_profit = total_sales_value - total_sales_cost
 
     return dict(
         total_sales=total_sales,
         total_products_sold=total_products_sold,
-        total_sales_value=number_format(total_sales_value, decimal_pos=2, force_grouping=True),
-        total_sales_profit=number_format(total_sales_profit, decimal_pos=2, force_grouping=True),
+        total_sales_value=format_money(total_sales_value),
+        total_sales_cost=format_money(total_sales_cost),
+        total_sales_profit=format_money(total_sales_profit),
+        sales_without_snapshot=sales_without_snapshot,
+        products_without_snapshot=products_without_snapshot,
+        financial_history_complete=sales_without_snapshot == 0,
     )
 
 
-def get_daily_sales_data():
-    today = timezone.now().date()
-    dates = [str(today - timezone.timedelta(days=i)) for i in range(6, -1, -1)]
-    values = list()
+def get_last_seven_days():
+    today = timezone.localdate()
 
-    for date in dates:
-        sales_total = Outflow.objects.filter(
-            created_at__date=date
-        ).aggregate(
-            total_sales=Sum(F('product__selling_price') * F('quantity'))
-        )['total_sales'] or 0
-        values.append(float(sales_total))
+    return [
+        today - timezone.timedelta(days=i)
+        for i in range(6, -1, -1)
+    ]
+
+
+def get_daily_sales_data():
+    dates = get_last_seven_days()
+
+    outflows = Outflow.objects.filter(
+        created_at__date__range=(dates[0], dates[-1])
+    ).annotate(
+        sale_date=TruncDate('created_at')
+    ).values_list(
+        'sale_date',
+        'quantity',
+        'unit_selling_price',
+        'unit_cost_price'
+    )
+
+    totals = {
+        date: Decimal('0.00')
+        for date in dates
+    }
+
+    incomplete_dates = set()
+
+    for date, quantity, selling_price, cost_price in outflows.iterator():
+        if selling_price is None or cost_price is None:
+            incomplete_dates.add(date)
+            continue
+
+        totals[date] += selling_price * quantity
 
     return dict(
-        dates=dates,
-        values=values,
+        dates=[str(date) for date in dates],
+        values=[float(totals[date]) for date in dates],
+        incomplete_dates=[
+            str(date)
+            for date in dates
+            if date in incomplete_dates
+        ],
     )
 
 
 def get_daily_sales_quantity_data():
-    today = timezone.now().date()
-    dates = [str(today - timezone.timedelta(days=i)) for i in range(6, -1, -1)]
-    quantities = list()
+    dates = get_last_seven_days()
 
-    for date in dates:
-        sales_quantity = Outflow.objects.filter(created_at__date=date).count()
-        quantities.append(sales_quantity)
+    sales = Outflow.objects.filter(
+        created_at__date__range=(dates[0], dates[-1])
+    ).order_by().annotate(
+        sale_date=TruncDate('created_at')
+    ).values(
+        'sale_date'
+    ).annotate(
+        total_quantity=Sum('quantity')
+    )
+
+    totals = {
+        sale['sale_date']: sale['total_quantity']
+        for sale in sales
+    }
 
     return dict(
-        dates=dates,
-        values=quantities,
+        dates=[str(date) for date in dates],
+        values=[
+            totals.get(date, 0)
+            for date in dates
+        ],
     )
 
 
 def get_product_count_by_category_metric():
-    categories = Category.objects.all()
-    return {category.name: Product.objects.filter(category=category).count() for category in categories}
+    categories = Category.objects.order_by().values(
+        'name'
+    ).annotate(
+        total_products=Count('products')
+    ).order_by('name')
+
+    return {
+        category['name']: category['total_products']
+        for category in categories
+    }
 
 
 def get_graphic_brand_metric():
-    brands = Brand.objects.all()
-    return {brand.name: Product.objects.filter(brand=brand).count() for brand in brands}
+    brands = Brand.objects.order_by().values(
+        'name'
+    ).annotate(
+        total_products=Count('products')
+    ).order_by('name')
+
+    return {
+        brand['name']: brand['total_products']
+        for brand in brands
+    }

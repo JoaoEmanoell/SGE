@@ -1,18 +1,95 @@
 {% extends 'base.html' %}
 
+{% block title %}
+    SGE - Detalhes da Saída
+{% endblock %}
+
 {% block content %}
 
-<div class="container mt4">
-    <h3 class="display-6">Detalhes da Saíoda</h3>
+<div class="container mt-4">
+
+    <h3 class="display-6 mb-4">
+        Detalhes da Saída
+    </h3>
 
     <div class="card">
         <div class="card-body">
-            <h3 class="card-title">{{ object.product }}</h3>
-            <p class="card-text">Quantidade: <strong>{{ object.quantity }}</strong></p>
-            <p class="card-text">{{ object.description }}</p>
+
+            <h3 class="card-title mb-4">
+                {{ object.product }}
+            </h3>
+
+            <p class="card-text">
+                ID:
+                <strong>{{ object.id }}</strong>
+            </p>
+
+            <p class="card-text">
+                Quantidade:
+                <strong>{{ object.quantity }}</strong>
+            </p>
+
+            <p class="card-text">
+                Data da saída:
+                <strong>
+                    {{ object.created_at|date:"d/m/Y H:i" }}
+                </strong>
+            </p>
+
+            <hr>
+
+            <h5 class="mb-3">
+                Histórico de Preços
+            </h5>
+
+            {% if object.unit_cost_price is not None and object.unit_selling_price is not None %}
+
+                <p class="card-text">
+                    Custo unitário histórico:
+                    <strong>
+                        R$ {{ object.unit_cost_price|floatformat:2 }}
+                    </strong>
+                </p>
+
+                <p class="card-text">
+                    Preço de venda unitário histórico:
+                    <strong>
+                        R$ {{ object.unit_selling_price|floatformat:2 }}
+                    </strong>
+                </p>
+
+                <div class="alert alert-info mb-3">
+                    <i class="bi bi-shield-check"></i>
+                    Os preços foram registrados no momento da saída
+                    e não são alterados por reajustes posteriores.
+                </div>
+
+            {% else %}
+
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    Esta movimentação não possui preços históricos
+                    registrados.
+                </div>
+
+            {% endif %}
+
+            <hr>
+
+            <h5>Descrição</h5>
+
+            <p class="card-text">
+                {{ object.description|default:"Sem descrição." }}
+            </p>
+
         </div>
     </div>
-    <a href="{% url 'outflow_list' %}" class="btn btn-secondary">Voltar para a lista de Saída</a>
+
+    <a href="{% url 'outflow_list' %}"
+       class="btn btn-secondary mt-3">
+        Voltar para a lista de saídas
+    </a>
+
 </div>
 
 {% endblock %}

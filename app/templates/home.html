@@ -6,7 +6,7 @@
 
 {% block content %}
 
-    {% if perms.products.view_products and perms.inflows.view_inflow %}
+    {% if perms.products.view_product %}
         {% include 'components/_product_metrics.html' %}
     {% endif %}
 
@@ -14,38 +14,83 @@
         {% include 'components/_sales_metrics.html' %}
     {% endif %}
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    Chart.defaults.color = '#dee2e6';
+    Chart.defaults.borderColor = 'rgba(255, 255, 255, 0.12)';
+    Chart.defaults.font.size = 12;
+</script>
 
     {% if perms.outflows.view_outflow %}
         <div class="row mt-4 justify-content-center">
             <div class="col-md-6 text-center">
-                <h5 class="text-center mb-3">Valor de Vendas (Últimos 7 Dias)</h5>
+                <h5 class="text-center mb-3">
+                    Faturamento Conhecido (Últimos 7 Dias)
+                </h5>
                 <canvas id="salesChart"></canvas>
+                <p id="salesHistoryWarning"
+                   class="text-warning small mt-2"
+                   hidden>
+                </p>
             </div>
 
             <div class="col-md-6 text-center">
-                <h5 class="text-center mb-3">Quantidade de Vendas Diárias</h5>
+                <h5 class="text-center mb-3">
+                    Unidades Vendidas (Últimos 7 Dias)
+                </h5>
                 <canvas id="dailySalesChart"></canvas>
             </div>
         </div>
 
         <script>
             document.addEventListener("DOMContentLoaded", function() {
-                var dailySalesData = JSON.parse('{{ daily_sales_data|escapejs }}');
-                var dailySalesQuantityData = JSON.parse('{{ daily_sales_quantity_data|escapejs }}');
+                const dailySalesData = JSON.parse(
+                    '{{ daily_sales_data|escapejs }}'
+                );
 
-                var ctxDailySales = document.getElementById('salesChart').getContext('2d');
-                var dailySalesChart = new Chart(ctxDailySales, {
+                const dailySalesQuantityData = JSON.parse(
+                    '{{ daily_sales_quantity_data|escapejs }}'
+                );
+
+                const incompleteDates = dailySalesData.incomplete_dates || [];
+
+                if (incompleteDates.length > 0) {
+                    const warning = document.getElementById(
+                        'salesHistoryWarning'
+                    );
+
+                    warning.textContent =
+                        'Histórico financeiro incompleto em: ' +
+                        incompleteDates.join(', ') +
+                        '. Os valores desses dias são parciais.';
+
+                    warning.hidden = false;
+                }
+
+                const ctxDailySales = document
+                    .getElementById('salesChart')
+                    .getContext('2d');
+
+                new Chart(ctxDailySales, {
                     type: 'line',
                     data: {
                         labels: dailySalesData.dates,
                         datasets: [{
-                            label: 'Valor de Vendas',
+                            label: 'Faturamento Conhecido (R$)',
                             data: dailySalesData.values,
                             fill: false,
                             borderColor: 'rgba(54, 162, 235, 1)',
                             borderWidth: 2,
-                            tension: 0.5
+                            tension: 0.5,
+                            pointBackgroundColor: dailySalesData.dates.map(
+                                date => incompleteDates.includes(date)
+                                    ? 'rgba(255, 193, 7, 1)'
+                                    : 'rgba(54, 162, 235, 1)'
+                            ),
+                            pointRadius: dailySalesData.dates.map(
+                                date => incompleteDates.includes(date) ? 6 : 3
+                            )
                         }]
                     },
                     options: {
@@ -53,17 +98,37 @@
                             y: {
                                 beginAtZero: true
                             }
+                        },
+                        plugins: {
+                            tooltip: {
+                                callbacks: {
+                                    afterLabel: function(context) {
+                                        const date = dailySalesData.dates[
+                                            context.dataIndex
+                                        ];
+
+                                        if (incompleteDates.includes(date)) {
+                                            return 'Histórico incompleto';
+                                        }
+
+                                        return '';
+                                    }
+                                }
+                            }
                         }
                     }
                 });
 
-                var ctxDailySalesQuantity = document.getElementById('dailySalesChart').getContext('2d');
-                var dailySalesQuantityChart = new Chart(ctxDailySalesQuantity, {
+                const ctxDailySalesQuantity = document
+                    .getElementById('dailySalesChart')
+                    .getContext('2d');
+
+                new Chart(ctxDailySalesQuantity, {
                     type: 'bar',
                     data: {
                         labels: dailySalesQuantityData.dates,
                         datasets: [{
-                            label: 'Quantidade de Vendas',
+                            label: 'Unidades Vendidas',
                             data: dailySalesQuantityData.values,
                             backgroundColor: 'rgba(255, 99, 132, 0.2)',
                             borderColor: 'rgba(255, 99, 132, 1)',
@@ -73,7 +138,10 @@
                     options: {
                         scales: {
                             y: {
-                                beginAtZero: true
+                                beginAtZero: true,
+                                ticks: {
+                                    precision: 0
+                                }
                             }
                         }
                     }
@@ -81,28 +149,41 @@
             });
         </script>
     {% endif %}
-    
-    {% if perms.products.view_products %}
+
+    {% if perms.products.view_product %}
         <div class="row mt-4 justify-content-center">
 
             <div class="col-md-6 text-center">
-                <h5 class="text-center mb-3">Produtos por Categoria</h5>
+                <h5 class="text-center mb-3">
+                    Produtos por Categoria
+                </h5>
                 <canvas id="productByCategoryChart"></canvas>
             </div>
 
             <div class="col-md-6 text-center">
-                <h5 class="text-center mb-3">Produtos por Marca</h5>
+                <h5 class="text-center mb-3">
+                    Produtos por Marca
+                </h5>
                 <canvas id="productByBrandChart"></canvas>
             </div>
+
         </div>
 
         <script>
             document.addEventListener("DOMContentLoaded", function() {
-                var productCountByCategory = JSON.parse('{{ product_count_by_category|escapejs }}');
-                var productCountByBrand = JSON.parse('{{ product_count_by_brand|escapejs }}');
+                const productCountByCategory = JSON.parse(
+                    '{{ product_count_by_category|escapejs }}'
+                );
 
-                var ctxCategory = document.getElementById('productByCategoryChart').getContext('2d');
-                var productByCategoryChart = new Chart(ctxCategory, {
+                const productCountByBrand = JSON.parse(
+                    '{{ product_count_by_brand|escapejs }}'
+                );
+
+                const ctxCategory = document
+                    .getElementById('productByCategoryChart')
+                    .getContext('2d');
+
+                new Chart(ctxCategory, {
                     type: 'doughnut',
                     data: {
                         labels: Object.keys(productCountByCategory),
@@ -115,13 +196,16 @@
                         plugins: {
                             legend: {
                                 display: false
-                            },
+                            }
                         }
                     }
                 });
 
-                var ctxBrand = document.getElementById('productByBrandChart').getContext('2d');
-                var productByBrandChart = new Chart(ctxBrand, {
+                const ctxBrand = document
+                    .getElementById('productByBrandChart')
+                    .getContext('2d');
+
+                new Chart(ctxBrand, {
                     type: 'doughnut',
                     data: {
                         labels: Object.keys(productCountByBrand),
@@ -134,7 +218,7 @@
                         plugins: {
                             legend: {
                                 display: false
-                            },
+                            }
                         }
                     }
                 });
