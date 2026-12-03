@@ -16,13 +16,32 @@ class ProductForm(forms.ModelForm):
             'selling_price',
         ]
         widgets = {
-            'title': forms.TextInput({'class': 'form-control'}),
-            'category': forms.Select({'class': 'form-control'}),
-            'brand': forms.Select({'class': 'form-control'}),
-            'description': forms.Textarea({'class': 'form-control', 'rows': 3}),
-            'serie_number': forms.TextInput({'class': 'form-control'}),
-            'cost_price': forms.NumberInput({'class': 'form-control'}),
-            'selling_price': forms.NumberInput({'class': 'form-control'}),
+            'title': forms.TextInput({
+                'class': 'form-control'
+            }),
+            'category': forms.Select({
+                'class': 'form-select'
+            }),
+            'brand': forms.Select({
+                'class': 'form-select'
+            }),
+            'description': forms.Textarea({
+                'class': 'form-control',
+                'rows': 3
+            }),
+            'serie_number': forms.TextInput({
+                'class': 'form-control'
+            }),
+            'cost_price': forms.NumberInput({
+                'class': 'form-control',
+                'min': '0',
+                'step': '0.01'
+            }),
+            'selling_price': forms.NumberInput({
+                'class': 'form-control',
+                'min': '0',
+                'step': '0.01'
+            }),
         }
         labels = {
             'title': 'Título',

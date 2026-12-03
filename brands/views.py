@@ -1,5 +1,9 @@
-from rest_framework import generics
+from rest_framework import generics, status
+from rest_framework.response import Response
+from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.db.models.deletion import ProtectedError
+from django.shortcuts import redirect
 from django.urls import reverse_lazy
 from django.views.generic import ListView, CreateView, DetailView, UpdateView, DeleteView
 from . import models, forms, serializers
@@ -50,6 +54,23 @@ class BrandDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
     permission_required = 'brands.delete_brand'
     success_url = reverse_lazy('brand_list')
 
+    def form_valid(self, form):
+        try:
+            response = super().form_valid(form)
+            messages.success(
+                self.request,
+                'Marca excluída com sucesso.'
+            )
+            return response
+
+        except ProtectedError:
+            messages.error(
+                self.request,
+                'Não é possível excluir esta marca, '
+                'pois existem produtos vinculados a ela.'
+            )
+            return redirect('brand_list')
+
 
 class BrandCreateListAPIView(generics.ListCreateAPIView):
     queryset = models.Brand.objects.all()
@@ -59,3 +80,18 @@ class BrandCreateListAPIView(generics.ListCreateAPIView):
 class BrandRetrieveUpdateDestroyAPIView(generics.RetrieveUpdateDestroyAPIView):
     queryset = models.Brand.objects.all()
     serializer_class = serializers.BrandSerializer
+
+    def destroy(self, request, *args, **kwargs):
+        try:
+            return super().destroy(request, *args, **kwargs)
+
+        except ProtectedError:
+            return Response(
+                {
+                    'detail': (
+                        'Não é possível excluir esta marca, '
+                        'pois existem produtos vinculados a ela.'
+                    )
+                },
+                status=status.HTTP_409_CONFLICT
+            )

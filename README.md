@@ -175,6 +175,46 @@ com finalidade educacional e de portfólio profissional.
 
 ## 👨‍💻 Autor
 
+## 📸 Capturas de tela
+
+### Dashboard gerencial
+
+Indicadores de estoque, faturamento, lucro bruto e gráficos gerenciais.
+
+![Dashboard](docs/screenshots/dashboard.png)
+
+### Gerenciamento de produtos
+
+Cadastro, consulta, edição e gerenciamento de produtos.
+
+![Produtos](docs/screenshots/products.png)
+
+### Entradas de estoque
+
+Registro de recebimento de mercadorias e atualização automática do estoque.
+
+![Entradas](docs/screenshots/inflows.png)
+
+### Saídas de estoque
+
+Controle de vendas, movimentações e validação da disponibilidade de estoque.
+
+![Saídas](docs/screenshots/outflows.png)
+
+### Histórico de preços — Price Snapshot
+
+Registro dos preços de custo e venda no momento da saída, preservando o histórico financeiro mesmo após reajustes.
+
+![Histórico de preços](docs/screenshots/price_snapshot.png)
+
+### Autenticação de usuários
+
+Interface de login com autenticação e controle de acesso.
+
+![Login](docs/screenshots/login.png)
+
+---
+
 **João Emanoel Lopes**
 
 Desenvolvedor Python Back-end Júnior
