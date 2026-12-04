@@ -1,3 +1,4 @@
+
 {% extends 'base.html' %}
 
 {% block title %}
@@ -179,6 +180,19 @@
                     '{{ product_count_by_brand|escapejs }}'
                 );
 
+                const chartColors = [
+                    '#0d6efd',
+                    '#198754',
+                    '#ffc107',
+                    '#dc3545',
+                    '#0dcaf0',
+                    '#6f42c1',
+                    '#fd7e14',
+                    '#d63384',
+                    '#20c997',
+                    '#6610f2'
+                ];
+
                 const ctxCategory = document
                     .getElementById('productByCategoryChart')
                     .getContext('2d');
@@ -189,6 +203,12 @@
                         labels: Object.keys(productCountByCategory),
                         datasets: [{
                             data: Object.values(productCountByCategory),
+                            backgroundColor: Object.keys(
+                                productCountByCategory
+                            ).map(
+                                (_, index) =>
+                                    chartColors[index % chartColors.length]
+                            ),
                             borderWidth: 1
                         }]
                     },
@@ -211,6 +231,12 @@
                         labels: Object.keys(productCountByBrand),
                         datasets: [{
                             data: Object.values(productCountByBrand),
+                            backgroundColor: Object.keys(
+                                productCountByBrand
+                            ).map(
+                                (_, index) =>
+                                    chartColors[index % chartColors.length]
+                            ),
                             borderWidth: 1
                         }]
                     },
