@@ -1,11 +1,9 @@
-# 📦 SGE - Sistema de Gestão de Estoque
 
-Sistema web de gestão de estoque desenvolvido com Python e Django,
-voltado ao gerenciamento de produtos, fornecedores, marcas,
-categorias e movimentações de estoque.
+# 📦 SGE — Sistema de Gestão de Estoque
 
-O projeto conta com dashboard gerencial, API REST, autenticação JWT,
-controle de usuários e permissões de acesso.
+Sistema web de gestão de estoque desenvolvido com **Python e Django**, voltado ao gerenciamento de produtos, fornecedores, marcas, categorias e movimentações de estoque.
+
+O projeto conta com dashboard gerencial, API REST, autenticação JWT, controle de usuários e permissões de acesso, além de suporte à execução em contêiner Docker.
 
 ## 🚀 Funcionalidades
 
@@ -21,19 +19,26 @@ controle de usuários e permissões de acesso.
 - API REST com autenticação JWT.
 - Filtros de pesquisa e paginação.
 - Proteção de configurações sensíveis com variáveis de ambiente.
+- Execução da aplicação em ambiente Docker.
 
 ## 🛠️ Tecnologias utilizadas
 
+### Back-end
 - Python
 - Django
 - Django REST Framework
 - Simple JWT
 - SQLite
+
+### Front-end
 - HTML5
 - CSS3
 - JavaScript
 - Bootstrap
 - Chart.js
+
+### Ferramentas e infraestrutura
+- Docker
 - Python Decouple
 - Flake8
 - Autopep8
@@ -51,6 +56,8 @@ sge/
 ├── outflows/
 ├── products/
 ├── suppliers/
+├── docs/
+│   └── screenshots/
 ├── .env.example
 ├── .flake8
 ├── .gitignore
@@ -60,13 +67,15 @@ sge/
 └── README.md
 ```
 
+> O Dockerfile deve estar presente na raiz do projeto para permitir a construção da imagem Docker.
+
 ## ⚙️ Instalação e execução
 
 ### 1. Clone o repositório
 
 ```bash
-git clone https://github.com/JoaoEmanoell/sge.git
-cd sge
+git clone https://github.com/JoaoEmanoell/SGE.git
+cd SGE
 ```
 
 ### 2. Crie um ambiente virtual
@@ -77,13 +86,13 @@ python -m venv venv
 
 ### 3. Ative o ambiente virtual
 
-Windows:
+**Windows:**
 
 ```powershell
-.\venv\Scripts\Activate
+.\venv\Scripts\activate
 ```
 
-Linux ou macOS:
+**Linux ou macOS:**
 
 ```bash
 source venv/bin/activate
@@ -97,8 +106,7 @@ pip install -r requirements.txt
 
 ### 5. Configure as variáveis de ambiente
 
-Crie um arquivo `.env` na raiz do projeto, utilizando
-o arquivo `.env.example` como referência.
+Crie um arquivo `.env` na raiz do projeto, utilizando o arquivo `.env.example` como referência.
 
 Gere uma chave secreta:
 
@@ -113,6 +121,8 @@ SECRET_KEY=SUA_CHAVE_SECRETA
 DEBUG=True
 ALLOWED_HOSTS=localhost,127.0.0.1
 ```
+
+> Mantenha suas chaves e configurações sensíveis fora do repositório público.
 
 ### 6. Execute as migrações
 
@@ -132,7 +142,123 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Acesse: http://127.0.0.1:8000/
+Acesse:
+
+http://127.0.0.1:8000/
+
+---
+
+## 🐳 Docker
+
+O projeto também pode ser executado utilizando Docker, permitindo rodar a aplicação em um ambiente isolado e facilitando a configuração do ambiente de desenvolvimento.
+
+### Pré-requisitos
+
+- Docker Desktop ou Docker Engine instalado.
+- Docker Engine em execução.
+- Dockerfile configurado na raiz do projeto.
+- Variáveis de ambiente necessárias configuradas.
+
+### 1. Construir a imagem Docker
+
+Na raiz do projeto, execute:
+
+```bash
+docker build -t sge:0.1 .
+```
+
+### 2. Executar o contêiner
+
+```bash
+docker run --name sge_service -p 8000:8000 --env-file .env sge:0.1
+```
+
+Esse comando:
+
+- Cria um contêiner chamado `sge_service`.
+- Utiliza a imagem `sge:0.1`.
+- Mapeia a porta 8000 do computador para a porta 8000 do contêiner.
+- Carrega as variáveis de ambiente definidas no arquivo `.env`.
+
+> O comando pressupõe que o Dockerfile esteja configurado para iniciar o Django em `0.0.0.0:8000`.
+
+### 3. Acessar a aplicação
+
+Após iniciar o contêiner, abra:
+
+http://localhost:8000/
+
+### 4. Verificar os contêineres
+
+```bash
+docker ps
+```
+
+Para visualizar os logs:
+
+```bash
+docker logs sge_service
+```
+
+### 5. Parar o contêiner
+
+No terminal em que o contêiner estiver executando, pressione:
+
+`Ctrl + C`
+
+Ou execute em outro terminal:
+
+```bash
+docker stop sge_service
+```
+
+### 6. Iniciar novamente
+
+```bash
+docker start -a sge_service
+```
+
+### 7. Remover o contêiner
+
+Caso precise recriar o ambiente:
+
+```bash
+docker rm -f sge_service
+```
+
+Depois, execute novamente o comando de criação do contêiner.
+
+### 8. Executar comandos do Django no contêiner
+
+Verificar configurações:
+
+```bash
+docker exec sge_service python manage.py check
+```
+
+Executar migrações:
+
+```bash
+docker exec sge_service python manage.py migrate
+```
+
+Criar um superusuário:
+
+```bash
+docker exec -it sge_service python manage.py createsuperuser
+```
+
+> Esses comandos pressupõem que o contêiner esteja em execução e que o diretório de trabalho configurado no Dockerfile contenha o arquivo `manage.py`.
+
+### Persistência de dados
+
+O projeto utiliza SQLite durante o desenvolvimento.
+
+Sem um volume Docker ou outra estratégia de persistência, dados gravados dentro do contêiner podem ser perdidos quando ele for removido.
+
+Para manter os dados entre recriações, configure um volume persistente para o arquivo do banco de dados.
+
+---
 
 ## 🔐 Segurança
 
@@ -145,35 +271,43 @@ O projeto utiliza:
 - Proteção CSRF nos formulários.
 - Arquivos sensíveis excluídos do versionamento.
 
+As configurações sensíveis são armazenadas em variáveis de ambiente, evitando expor credenciais diretamente no código-fonte.
+
+O arquivo `.env` não deve ser enviado ao GitHub.
+
+---
+
 ## 🧹 Qualidade de código
 
-O projeto utiliza Flake8 e Autopep8 para análise e
-padronização do código conforme as recomendações da PEP 8.
+O projeto utiliza **Flake8** e **Autopep8** para análise e padronização do código, seguindo as recomendações da PEP 8.
 
-Instalação das dependências de desenvolvimento:
+### Instalação das dependências de desenvolvimento
 
 ```bash
 pip install -r requirements_dev.txt
 ```
 
-Verificação do código:
+### Verificação do código
 
 ```bash
 flake8
+```
+
+### Verificação das configurações do Django
+
+```bash
 python manage.py check
 ```
 
-## 📚 Objetivo do projeto
+### Formatação do código
 
-Projeto desenvolvido para aprimorar conhecimentos em
-desenvolvimento Back-end com Python e Django, aplicando
-conceitos de arquitetura de software, banco de dados,
-APIs REST, autenticação, segurança e regras de negócio.
+```bash
+autopep8 --in-place --aggressive arquivo.py
+```
 
-Desenvolvido durante os estudos de Django da PycodeBR,
-com finalidade educacional e de portfólio profissional.
+O uso dessas ferramentas contribui para melhorar a legibilidade, organização e manutenção do código.
 
-## 👨‍💻 Autor
+---
 
 ## 📸 Capturas de tela
 
@@ -215,9 +349,34 @@ Interface de login com autenticação e controle de acesso.
 
 ---
 
+## 📚 Objetivo do projeto
+
+O SGE foi desenvolvido para aprimorar meus conhecimentos em desenvolvimento Back-end com Python e Django, colocando em prática conceitos como:
+
+- Arquitetura e organização de aplicações.
+- Modelagem de banco de dados relacional.
+- Desenvolvimento de APIs REST.
+- Autenticação e autorização de usuários.
+- Segurança de aplicações web.
+- Implementação de regras de negócio.
+- Controle de movimentações de estoque.
+- Visualização de dados em dashboards.
+- Versionamento com Git e GitHub.
+- Execução de aplicações em contêineres Docker.
+
+O projeto foi desenvolvido durante meus estudos de Django pela PycodeBR, com finalidade educacional e de portfólio profissional.
+
+---
+
+## 👨‍💻 Autor
+
 **João Emanoel Lopes**
 
 Desenvolvedor Python Back-end Júnior
 
-- GitHub: https://github.com/JoaoEmanoell
-- LinkedIn: https://www.linkedin.com/in/joão-emanoel-lopes-1685241a2/
+- **GitHub:** https://github.com/JoaoEmanoell
+- **LinkedIn:** https://www.linkedin.com/in/joão-emanoel-lopes-1685241a2/
+
+---
+
+⭐ Se este projeto foi útil ou interessante, considere deixar uma estrela no repositório!
