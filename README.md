@@ -3,7 +3,7 @@
 
 Sistema web de gestão de estoque desenvolvido com **Python e Django**, voltado ao gerenciamento de produtos, fornecedores, marcas, categorias e movimentações de estoque.
 
-O projeto conta com dashboard gerencial, API REST, autenticação JWT, controle de usuários e permissões de acesso, além de suporte à execução em contêiner Docker.
+O projeto conta com dashboard gerencial, API REST, autenticação JWT, controle de usuários e permissões de acesso, além de suporte à execução com **Docker, Docker Compose e PostgreSQL 18**.
 
 ## 🚀 Funcionalidades
 
@@ -19,16 +19,20 @@ O projeto conta com dashboard gerencial, API REST, autenticação JWT, controle 
 - API REST com autenticação JWT.
 - Filtros de pesquisa e paginação.
 - Proteção de configurações sensíveis com variáveis de ambiente.
-- Execução da aplicação em ambiente Docker.
+- Execução da aplicação com Docker e Docker Compose.
+- Suporte a SQLite e PostgreSQL.
 
 ## 🛠️ Tecnologias utilizadas
 
 ### Back-end
-- Python
-- Django
+- Python 3.12
+- Django 6.1
 - Django REST Framework
 - Simple JWT
+
+### Banco de dados
 - SQLite
+- PostgreSQL 18
 
 ### Front-end
 - HTML5
@@ -39,6 +43,7 @@ O projeto conta com dashboard gerencial, API REST, autenticação JWT, controle 
 
 ### Ferramentas e infraestrutura
 - Docker
+- Docker Compose
 - Python Decouple
 - Flake8
 - Autopep8
@@ -58,18 +63,21 @@ sge/
 ├── suppliers/
 ├── docs/
 │   └── screenshots/
+├── .dockerignore
 ├── .env.example
 ├── .flake8
 ├── .gitignore
+├── Dockerfile
+├── docker-compose.yml
 ├── manage.py
 ├── requirements.txt
 ├── requirements_dev.txt
 └── README.md
 ```
 
-> O Dockerfile deve estar presente na raiz do projeto para permitir a construção da imagem Docker.
+## ⚙️ Instalação e execução local
 
-## ⚙️ Instalação e execução
+Esta opção utiliza Python e SQLite, sem necessidade de Docker.
 
 ### 1. Clone o repositório
 
@@ -86,10 +94,16 @@ python -m venv venv
 
 ### 3. Ative o ambiente virtual
 
-**Windows:**
+**Windows (CMD):**
+
+```cmd
+venv\Scripts\activate
+```
+
+**Windows (PowerShell):**
 
 ```powershell
-.\venv\Scripts\activate
+.\venv\Scripts\Activate.ps1
 ```
 
 **Linux ou macOS:**
@@ -106,7 +120,7 @@ pip install -r requirements.txt
 
 ### 5. Configure as variáveis de ambiente
 
-Crie um arquivo `.env` na raiz do projeto, utilizando o arquivo `.env.example` como referência.
+Crie um arquivo `.env` na raiz do projeto utilizando `.env.example` como referência.
 
 Gere uma chave secreta:
 
@@ -114,15 +128,18 @@ Gere uma chave secreta:
 python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
 ```
 
-Configure o arquivo `.env`:
+Configure o `.env`:
 
 ```env
 SECRET_KEY=SUA_CHAVE_SECRETA
 DEBUG=True
 ALLOWED_HOSTS=localhost,127.0.0.1
+USE_POSTGRES=False
 ```
 
-> Mantenha suas chaves e configurações sensíveis fora do repositório público.
+Com `USE_POSTGRES=False`, a aplicação utiliza SQLite.
+
+> Mantenha chaves, senhas e outras configurações sensíveis fora do repositório público.
 
 ### 6. Execute as migrações
 
@@ -148,115 +165,175 @@ http://127.0.0.1:8000/
 
 ---
 
-## 🐳 Docker
+## 🐳 Docker e Docker Compose
 
-O projeto também pode ser executado utilizando Docker, permitindo rodar a aplicação em um ambiente isolado e facilitando a configuração do ambiente de desenvolvimento.
+O SGE também pode ser executado utilizando **Docker e Docker Compose**, com a aplicação Django e o banco PostgreSQL em contêineres separados.
+
+Essa configuração facilita a preparação do ambiente de desenvolvimento, o gerenciamento dos serviços e a persistência dos dados.
 
 ### Pré-requisitos
 
 - Docker Desktop ou Docker Engine instalado.
 - Docker Engine em execução.
-- Dockerfile configurado na raiz do projeto.
-- Variáveis de ambiente necessárias configuradas.
+- Docker Compose disponível.
+- Arquivo `.env` configurado.
 
-### 1. Construir a imagem Docker
+### 1. Clone o repositório
+
+```bash
+git clone https://github.com/JoaoEmanoell/SGE.git
+cd SGE
+```
+
+### 2. Configure as variáveis de ambiente
+
+Copie o arquivo `.env.example` para `.env`.
+
+No Windows (CMD):
+
+```cmd
+copy .env.example .env
+```
+
+No Linux ou macOS:
+
+```bash
+cp .env.example .env
+```
+
+Abra o `.env` e configure as variáveis necessárias:
+
+```env
+SECRET_KEY=SUA_CHAVE_SECRETA
+DEBUG=True
+ALLOWED_HOSTS=localhost,127.0.0.1
+
+POSTGRES_DB=sge
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=DEFINA_UMA_SENHA_FORTE
+POSTGRES_HOST=sge_db
+POSTGRES_PORT=5432
+```
+
+A configuração `USE_POSTGRES=True` é aplicada ao serviço Django pelo `docker-compose.yml`.
+
+> Substitua os valores de exemplo antes da execução. Nunca envie o arquivo `.env` para o GitHub.
+
+### 3. Construir e iniciar os serviços
 
 Na raiz do projeto, execute:
 
 ```bash
-docker build -t sge:0.1 .
+docker compose up -d --build
 ```
 
-### 2. Executar o contêiner
+O Docker Compose configura dois serviços:
 
-```bash
-docker run --name sge_service -p 8000:8000 --env-file .env sge:0.1
-```
+- **sge_web:** aplicação Django.
+- **sge_db:** banco de dados PostgreSQL 18.
 
-Esse comando:
-
-- Cria um contêiner chamado `sge_service`.
-- Utiliza a imagem `sge:0.1`.
-- Mapeia a porta 8000 do computador para a porta 8000 do contêiner.
-- Carrega as variáveis de ambiente definidas no arquivo `.env`.
-
-> O comando pressupõe que o Dockerfile esteja configurado para iniciar o Django em `0.0.0.0:8000`.
-
-### 3. Acessar a aplicação
-
-Após iniciar o contêiner, abra:
-
-http://localhost:8000/
+O Django aguarda a verificação de saúde do PostgreSQL antes de iniciar.
 
 ### 4. Verificar os contêineres
 
 ```bash
-docker ps
+docker compose ps
 ```
 
-Para visualizar os logs:
+Para acompanhar os logs da aplicação:
 
 ```bash
-docker logs sge_service
+docker compose logs --tail=40 sge_web
 ```
 
-### 5. Parar o contêiner
-
-No terminal em que o contêiner estiver executando, pressione:
-
-`Ctrl + C`
-
-Ou execute em outro terminal:
+Para acompanhar os logs do PostgreSQL:
 
 ```bash
-docker stop sge_service
+docker compose logs --tail=40 sge_db
 ```
 
-### 6. Iniciar novamente
+### 5. Executar as migrações
 
 ```bash
-docker start -a sge_service
+docker compose exec sge_web python manage.py migrate
 ```
 
-### 7. Remover o contêiner
+O Dockerfile também executa as migrações durante a inicialização da aplicação.
 
-Caso precise recriar o ambiente:
+### 6. Criar um superusuário
 
 ```bash
-docker rm -f sge_service
+docker compose exec sge_web python manage.py createsuperuser
 ```
 
-Depois, execute novamente o comando de criação do contêiner.
+Informe o nome de usuário, e-mail e senha solicitados.
 
-### 8. Executar comandos do Django no contêiner
+### 7. Acessar a aplicação
 
-Verificar configurações:
+Depois de iniciar os serviços, abra:
+
+http://localhost:8000/
+
+Entre com as credenciais do usuário cadastrado.
+
+### 8. Verificar o banco utilizado
+
+Para confirmar que a aplicação está conectada ao PostgreSQL:
 
 ```bash
-docker exec sge_service python manage.py check
+docker compose exec sge_web python manage.py shell -c "from django.db import connection; print('Banco utilizado:', connection.vendor)"
 ```
 
-Executar migrações:
+Resultado esperado:
+
+```text
+Banco utilizado: postgresql
+```
+
+### 9. Verificar o Django
 
 ```bash
-docker exec sge_service python manage.py migrate
+docker compose exec sge_web python manage.py check
 ```
 
-Criar um superusuário:
+### 10. Parar os serviços
 
 ```bash
-docker exec -it sge_service python manage.py createsuperuser
+docker compose down
 ```
 
-> Esses comandos pressupõem que o contêiner esteja em execução e que o diretório de trabalho configurado no Dockerfile contenha o arquivo `manage.py`.
+Esse comando remove os contêineres e a rede criada pelo Compose, preservando os volumes nomeados.
+
+### 11. Iniciar novamente
+
+```bash
+docker compose up -d
+```
 
 ### Persistência de dados
 
-O projeto utiliza SQLite durante o desenvolvimento.
+O PostgreSQL utiliza um volume nomeado, `postgres_data`, para armazenar seus dados independentemente do ciclo de vida dos contêineres.
 
-Sem um volume Docker ou outra estratégia de persistência, dados gravados dentro do contêiner podem ser perdidos quando ele for removido.
+Isso permite preservar as informações ao parar, iniciar ou recriar os serviços.
 
-Para manter os dados entre recriações, configure um volume persistente para o arquivo do banco de dados.
+> **Importante:** evite executar `docker compose down -v`, pois esse comando também remove os volumes declarados pelo Compose e pode apagar os dados armazenados.
+
+### Bancos de dados disponíveis
+
+| Ambiente | Banco de dados |
+|----------|----------------|
+| Execução local com Python | SQLite |
+| Execução com Docker Compose | PostgreSQL 18 |
+
+A escolha do banco de dados é controlada pela configuração `USE_POSTGRES`.
+
+Os dados de SQLite e PostgreSQL são independentes. A mudança entre os bancos não transfere automaticamente os registros existentes.
+
+### Observações
+
+- A configuração Docker é destinada ao desenvolvimento local.
+- O servidor de desenvolvimento do Django não deve ser utilizado diretamente em produção.
+- Para produção, são necessárias configurações adicionais de segurança, HTTPS e servidor de aplicação adequado.
 
 ---
 
@@ -270,10 +347,13 @@ O projeto utiliza:
 - Variáveis de ambiente para configurações sensíveis.
 - Proteção CSRF nos formulários.
 - Arquivos sensíveis excluídos do versionamento.
+- Separação entre configurações locais e de contêineres.
 
-As configurações sensíveis são armazenadas em variáveis de ambiente, evitando expor credenciais diretamente no código-fonte.
+As configurações sensíveis são carregadas por variáveis de ambiente, evitando a exposição direta de credenciais no código-fonte.
 
 O arquivo `.env` não deve ser enviado ao GitHub.
+
+O arquivo `.dockerignore` também impede que arquivos locais sensíveis sejam copiados para a imagem durante a construção.
 
 ---
 
@@ -362,7 +442,9 @@ O SGE foi desenvolvido para aprimorar meus conhecimentos em desenvolvimento Back
 - Controle de movimentações de estoque.
 - Visualização de dados em dashboards.
 - Versionamento com Git e GitHub.
-- Execução de aplicações em contêineres Docker.
+- Conteinerização de aplicações com Docker.
+- Orquestração local de serviços com Docker Compose.
+- Integração com PostgreSQL e persistência de dados.
 
 O projeto foi desenvolvido durante meus estudos de Django pela PycodeBR, com finalidade educacional e de portfólio profissional.
 
