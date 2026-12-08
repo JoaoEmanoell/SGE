@@ -1,0 +1,23 @@
+
+[run]
+source =
+    app
+    authentication
+    brands
+    categories
+    products
+    suppliers
+    inflows
+    outflows
+
+omit =
+    */tests.py
+    */test_*.py
+    */migrations/*
+    */__init__.py
+    */asgi.py
+    */wsgi.py
+
+[report]
+show_missing = True
+skip_empty = True
