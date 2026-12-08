@@ -391,6 +391,43 @@ O uso dessas ferramentas contribui para melhorar a legibilidade, organização e
 
 ## 📸 Capturas de tela
 
+---
+
+## 🧪 Testes automatizados
+
+O SGE possui uma suíte de testes automatizados utilizando Django e Django REST Framework, executada em ambiente Docker com PostgreSQL.
+
+Os testes ajudam a verificar o funcionamento da aplicação, incluindo operações da API REST e controle de permissões dos usuários.
+
+### Executar todos os testes
+
+```bash
+docker compose exec sge_web python manage.py test
+```
+
+### Executar testes de permissões dos produtos
+
+```bash
+docker compose exec sge_web python manage.py test app.tests.ProductPermissionTestCase -v 2
+```
+
+### ✅ Resultado dos testes
+
+| Indicador | Resultado |
+|---|---|
+| Testes executados | 253 |
+| Testes aprovados | 253 |
+| Falhas | 0 |
+| Tempo de execução | 10,818 segundos |
+| Banco de testes | PostgreSQL |
+
+Todos os 253 testes passaram com sucesso na última execução.
+
+O Django utiliza um banco de testes temporário, separado do banco principal, preservando os dados da aplicação.
+
+---
+
+
 ### Dashboard gerencial
 
 Indicadores de estoque, faturamento, lucro bruto e gráficos gerenciais.
