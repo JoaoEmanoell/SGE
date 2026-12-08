@@ -391,6 +391,21 @@ O uso dessas ferramentas contribui para melhorar a legibilidade, organização e
 
 ---
 
+
+## 🧪 Testes automatizados e integração contínua
+
+O SGE possui uma suíte de 253 testes automatizados,
+desenvolvidos com Django e Django REST Framework.
+
+- ✅ 253 testes aprovados.
+- ✅ 96% de cobertura de código com Coverage.py.
+- ✅ GitHub Actions configurado para executar os testes a cada push e pull request.
+- ✅ Ambiente de testes utilizando PostgreSQL 18.
+- ✅ Proteção da branch `main` com verificações automatizadas.
+
+[![SGE - Testes Automatizados](https://github.com/JoaoEmanoell/SGE/actions/workflows/tests.yml/badge.svg)](https://github.com/JoaoEmanoell/SGE/actions/workflows/tests.yml)
+
+
 ## 📸 Capturas de tela
 
 ---
