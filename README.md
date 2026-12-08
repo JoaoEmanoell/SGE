@@ -1,6 +1,8 @@
 
 # 📦 SGE — Sistema de Gestão de Estoque
 
+[![SGE - Testes Automatizados](https://github.com/JoaoEmanoell/SGE/actions/workflows/tests.yml/badge.svg)](https://github.com/JoaoEmanoell/SGE/actions/workflows/tests.yml)
+
 Sistema web de gestão de estoque desenvolvido com **Python e Django**, voltado ao gerenciamento de produtos, fornecedores, marcas, categorias e movimentações de estoque.
 
 O projeto conta com dashboard gerencial, API REST, autenticação JWT, controle de usuários e permissões de acesso, além de suporte à execução com **Docker, Docker Compose e PostgreSQL 18**.
