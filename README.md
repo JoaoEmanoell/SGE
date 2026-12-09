@@ -1,6 +1,26 @@
 
 # 📦 SGE — Sistema de Gestão de Estoque
 
+## 🌐 Demonstração Online
+
+O SGE está disponível publicamente, hospedado no **Render**, com banco de dados **PostgreSQL no Neon**.
+
+🔗 **[Acessar o SGE Online](https://sge-backend-ihag.onrender.com/)**
+
+### Tecnologias de produção
+- **Render:** hospedagem da aplicação.
+- **Neon PostgreSQL:** banco de dados gerenciado.
+- **Docker:** conteinerização.
+- **Gunicorn:** servidor WSGI.
+- **WhiteNoise:** gerenciamento dos arquivos estáticos.
+- **HTTPS:** conexão segura.
+
+### Acesso à demonstração
+
+O sistema possui um usuário de demonstração com permissões limitadas para visualizar as funcionalidades sem acesso administrativo.
+
+**Observação:** por utilizar hospedagem gratuita, o primeiro acesso pode demorar enquanto o servidor é reativado.
+
 [![SGE - Testes Automatizados](https://github.com/JoaoEmanoell/SGE/actions/workflows/tests.yml/badge.svg)](https://github.com/JoaoEmanoell/SGE/actions/workflows/tests.yml)
 
 Sistema web de gestão de estoque desenvolvido com **Python e Django**, voltado ao gerenciamento de produtos, fornecedores, marcas, categorias e movimentações de estoque.
