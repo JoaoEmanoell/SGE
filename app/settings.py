@@ -110,6 +110,7 @@ WSGI_APPLICATION = 'app.wsgi.application'
 
 USE_POSTGRES = config('USE_POSTGRES', default=False, cast=bool)
 
+
 if USE_POSTGRES:
     DATABASES = {
         'default': {
@@ -121,6 +122,12 @@ if USE_POSTGRES:
             'PORT': config('POSTGRES_PORT', default='5432'),
         }
     }
+
+    if config('POSTGRES_SSLMODE', default='') == 'require':
+        DATABASES['default']['OPTIONS'] = {
+            'sslmode': 'require',
+        }
+
 else:
     DATABASES = {
         'default': {
@@ -128,6 +135,7 @@ else:
             'NAME': BASE_DIR / 'db.sqlite3',
         }
     }
+
 
 
 # Password validation
