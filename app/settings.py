@@ -191,6 +191,13 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 # HTTPS security
 
+# HTTPS via reverse proxy (Render)
+if config('TRUST_PROXY_SSL_HEADER', default=False, cast=bool):
+    SECURE_PROXY_SSL_HEADER = (
+        'HTTP_X_FORWARDED_PROTO',
+        'https',
+    )
+
 SECURE_SSL_REDIRECT = config(
     'SECURE_SSL_REDIRECT',
     default=not DEBUG,
