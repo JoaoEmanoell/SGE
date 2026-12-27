@@ -7,6 +7,8 @@
 
 {% block content %}
 
+    {% include 'components/_ai_result.html' %}
+
     {% if perms.products.view_product %}
         {% include 'components/_product_metrics.html' %}
     {% endif %}

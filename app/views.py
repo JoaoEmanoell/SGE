@@ -1,6 +1,7 @@
 import json
 from django.shortcuts import render
 from django.contrib.auth.decorators import login_required, permission_required
+from ai.models import AIResult
 from . import metrics
 
 
@@ -16,6 +17,8 @@ def home(request):
     daily_sales_quantity_data = metrics.get_daily_sales_quantity_data()
     graphic_product_category_metric = metrics.get_product_count_by_category_metric()
     graphic_product_brand_metric = metrics.get_graphic_brand_metric()
+    ai_record = AIResult.objects.order_by('-pk').first()
+    ai_result = ai_record.result if ai_record else None
 
     context = {
         'product_metrics': product_metrics,
@@ -24,6 +27,7 @@ def home(request):
         'daily_sales_quantity_data': json.dumps(daily_sales_quantity_data),
         'product_count_by_category': json.dumps(graphic_product_category_metric),
         'product_count_by_brand': json.dumps(graphic_product_brand_metric),
+        'ai_result': ai_result,
     }
 
     return render(request, 'home.html', context)
