@@ -10,11 +10,17 @@ from outflows.models import Outflow
 class SGEAgent:
 
     def __init__(self):
+        headers = {}
+
+        if settings.SGE_TUNNEL_TOKEN:
+            headers['X-SGE-Token'] = settings.SGE_TUNNEL_TOKEN
+
         self.__client = OpenAI(
-        api_key=settings.OPENAI_API_KEY,
-        base_url=settings.OPENAI_BASE_URL or None,
-        timeout=60,
-    )
+            api_key=settings.OPENAI_API_KEY,
+            base_url=settings.OPENAI_BASE_URL or None,
+            default_headers=headers,
+            timeout=60,
+        )
 
     def __get_data(self):
         products = Product.objects.all()

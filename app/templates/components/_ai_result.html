@@ -17,6 +17,17 @@
 
             <div class="accordion-body"
                  style="max-height: 350px; overflow-y: auto;">
+                {% if request.user.is_superuser %}
+                    <form method="post"
+                          action="{% url 'ai_generate' %}"
+                          class="mb-3">
+                        {% csrf_token %}
+
+                        <button type="submit" class="btn btn-primary btn-sm">
+                            Gerar análise
+                        </button>
+                    </form>
+                {% endif %}
 
                 {% if ai_result %}
                     {{ ai_result|linebreaks }}
