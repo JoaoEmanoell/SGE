@@ -1,0 +1,58 @@
+name: SGE - Processar Outbox
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sge-outbox
+  cancel-in-progress: false
+
+jobs:
+  process:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Processar eventos pendentes
+        env:
+          OUTBOX_PROCESS_TOKEN: ${{ secrets.OUTBOX_PROCESS_TOKEN }}
+          OUTBOX_URL: https://sge-backend-ihag.onrender.com/internal/outbox/process/
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -z "$OUTBOX_PROCESS_TOKEN" ]]; then
+            echo "Token não configurado."
+            exit 1
+          fi
+
+          failures=0
+
+          for i in $(seq 1 20); do
+            response=$(curl --silent --show-error --fail \
+              --max-time 240 \
+              --request POST \
+              --header "X-Outbox-Token: $OUTBOX_PROCESS_TOKEN" \
+              --header "Accept: application/json" \
+              "$OUTBOX_URL")
+
+            sent=$(jq -er '.sent' <<< "$response")
+            failed=$(jq -er '.failed' <<< "$response")
+
+            echo "Enviados: $sent | Falhas: $failed"
+
+            failures=$((failures + failed))
+
+            if [[ "$sent" -eq 0 && "$failed" -eq 0 ]]; then
+              break
+            fi
+          done
+
+          if [[ "$failures" -gt 0 ]]; then
+            echo "Existem eventos aguardando novas tentativas."
+            exit 1
+          fi
