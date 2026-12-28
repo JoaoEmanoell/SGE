@@ -30,7 +30,7 @@
                 {% endif %}
 
                 {% if ai_result %}
-                    {{ ai_result|linebreaks }}
+                    {{ ai_result|force_escape|linebreaks }}
                 {% else %}
                     <p class="text-muted">
                         Nenhuma análise gerada até o momento.

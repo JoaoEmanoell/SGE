@@ -3,8 +3,14 @@ from unittest.mock import patch
 
 from django.test import TestCase, override_settings
 
-from ai.agent import SGEAgent
-from ai.data import build_analysis_data
+from ai.agent import (
+    SGEAgent,
+    normalize_analysis,
+    build_financial_summary,
+)
+
+from django.template.loader import render_to_string
+from ai.data import build_analysis_data, estimate_stock_coverage
 from ai.models import AIResult
 from brands.models import Brand
 from categories.models import Category
@@ -12,6 +18,66 @@ from products.models import Product
 
 
 class AIAnalysisTests(TestCase):
+
+    def test_analysis_escapes_html(self):
+        result = render_to_string(
+            'components/_ai_result.html',
+            {
+                'ai_result': '<script>alert(1)</script>',
+            },
+        )
+
+        self.assertNotIn('<script>', result)
+        self.assertIn('&lt;script&gt;', result)
+
+    def test_normalize_markdown(self):
+        result = normalize_analysis(
+            '**Alertas**\n*Produto Teste*'
+        )
+
+        self.assertEqual(result, 'Alertas\nProduto Teste')
+
+    def test_reject_empty_analysis(self):
+        with self.assertRaises(ValueError):
+            normalize_analysis('')
+
+    def test_financial_summary(self):
+        data = build_analysis_data()
+        result = build_financial_summary(data)
+
+        self.assertIn('Lucro bruto potencial:', result)
+        self.assertIn('Lucro bruto conhecido:', result)
+
+    def test_incomplete_financial_history(self):
+        data = build_analysis_data()
+
+        data['historical_sales_metrics'][
+            'financial_history_complete'
+        ] = False
+
+        result = build_financial_summary(data)
+
+        self.assertIn(
+            'histórico financeiro incompleto',
+            result,
+        )
+
+    def test_stock_coverage_estimation(self):
+        self.assertEqual(
+            estimate_stock_coverage(10, 30),
+            10.0,
+        )
+
+    def test_stock_coverage_without_sales(self):
+        self.assertIsNone(
+            estimate_stock_coverage(10, 0)
+        )
+
+    def test_stock_coverage_without_stock(self):
+        self.assertEqual(
+            estimate_stock_coverage(0, 30),
+            0.0,
+        )
 
     def setUp(self):
         brand = Brand.objects.create(name='Marca Teste')
@@ -40,7 +106,12 @@ class AIAnalysisTests(TestCase):
 
         self.assertEqual(
             set(product.keys()),
-            {'title', 'quantity', 'sales_30_days'}
+            {
+                'title',
+                'quantity',
+                'sales_30_days',
+                'estimated_coverage_days',
+            }
         )
 
     @override_settings(
@@ -68,7 +139,9 @@ class AIAnalysisTests(TestCase):
             timeout=60,
         )
 
-        self.assertEqual(
-            AIResult.objects.get().result,
-            'Análise de teste.'
-        )
+        result = AIResult.objects.get().result
+
+        self.assertIn('Análise de teste.', result)
+        self.assertIn('Resumo financeiro:', result)
+        self.assertIn('Lucro bruto potencial:', result)
+        self.assertIn('Lucro bruto conhecido:', result)
