@@ -308,3 +308,4 @@ SIMPLE_JWT = {
 OPENAI_API_KEY = config('OPENAI_API_KEY', default='')
 OPENAI_BASE_URL = config('OPENAI_BASE_URL', default='')
 OPENAI_MODEL = config('OPENAI_MODEL', default='auto')
+SGE_TUNNEL_TOKEN = config('SGE_TUNNEL_TOKEN', default='')

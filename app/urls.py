@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.urls import path, include
 from django.contrib.auth import views as auth_views
 from . import views
+from ai.views import generate_analysis
 
 
 urlpatterns = [
@@ -19,4 +20,6 @@ urlpatterns = [
     path('', include('inflows.urls')),
     path('', include('outflows.urls')),
     path('', include('products.urls')),
+
+    path('ai/generate/', generate_analysis, name='ai_generate'),
 ]
