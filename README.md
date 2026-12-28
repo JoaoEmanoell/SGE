@@ -23,26 +23,33 @@ O sistema possui um usuário de demonstração com permissões limitadas para vi
 
 [![SGE - Testes Automatizados](https://github.com/JoaoEmanoell/SGE/actions/workflows/tests.yml/badge.svg)](https://github.com/JoaoEmanoell/SGE/actions/workflows/tests.yml)
 
-Sistema web de gestão de estoque desenvolvido com **Python e Django**, voltado ao gerenciamento de produtos, fornecedores, marcas, categorias e movimentações de estoque.
+Sistema web de gestão de estoque desenvolvido com **Python e Django**,
+voltado ao gerenciamento de produtos, fornecedores, marcas,
+categorias e movimentações de estoque.
 
-O projeto conta com dashboard gerencial, API REST, autenticação JWT, controle de usuários e permissões de acesso, além de suporte à execução com **Docker, Docker Compose e PostgreSQL 18**.
+O SGE possui dashboard gerencial, API REST, autenticação JWT,
+controle de permissões, preservação do histórico financeiro,
+integração entre serviços por webhooks e análise de indicadores
+com inteligência artificial na nuvem.
+
+O projeto utiliza PostgreSQL, Docker, GitHub Actions,
+Render, Neon e GroqCloud, aplicando conceitos de arquitetura
+de software, confiabilidade, automação e integração contínua.
 
 ## 🚀 Funcionalidades
 
-- Dashboard com indicadores e gráficos gerenciais.
-- Cadastro, edição, consulta e exclusão de produtos.
-- Gerenciamento de marcas e categorias.
-- Gerenciamento de fornecedores.
-- Controle de entradas e saídas de estoque.
-- Atualização automatizada do estoque.
-- Indicadores de vendas e lucratividade.
-- Autenticação de usuários.
-- Controle de grupos e permissões.
-- API REST com autenticação JWT.
-- Filtros de pesquisa e paginação.
-- Proteção de configurações sensíveis com variáveis de ambiente.
-- Execução da aplicação com Docker e Docker Compose.
-- Suporte a SQLite e PostgreSQL.
+- Preservação do histórico financeiro com Price Snapshot.
+- Integração com serviço independente de notificações.
+- Transactional Outbox para persistência de eventos.
+- Retentativas automáticas com backoff exponencial.
+- Idempotência no recebimento de webhooks.
+- Controle de concorrência no processamento de eventos.
+- Processamento agendado com GitHub Actions.
+- Agente de inteligência artificial integrado à GroqCloud.
+- Cálculo de cobertura estimada de estoque.
+- Resumo financeiro calculado pelo backend.
+- Identificação de histórico financeiro incompleto.
+- Tratamento seguro da renderização das respostas da IA.
 
 ## 🛠️ Tecnologias utilizadas
 
@@ -73,29 +80,106 @@ O projeto conta com dashboard gerencial, API REST, autenticação JWT, controle 
 
 ## 📂 Estrutura do projeto
 
-```text
-sge/
-├── app/
-├── authentication/
-├── brands/
-├── categories/
-├── inflows/
-├── outflows/
-├── products/
-├── suppliers/
-├── docs/
-│   └── screenshots/
-├── .dockerignore
-├── .env.example
-├── .flake8
-├── .gitignore
-├── Dockerfile
-├── docker-compose.yml
-├── manage.py
-├── requirements.txt
-├── requirements_dev.txt
-└── README.md
+## 🏗️ Arquitetura do sistema
+
+O SGE integra serviços independentes utilizando eventos,
+webhooks autenticados e processamento assíncrono de entregas.
+
+```mermaid
+flowchart TD
+    A[Usuário] --> B[SGE - Django]
+    B --> C[(PostgreSQL - Neon)]
+    C --> D[Transactional Outbox]
+    E[GitHub Actions] --> F[Processador Outbox]
+    D --> F
+    F -->|Webhook autenticado| G[Notify Service]
+    G --> H[(PostgreSQL - Notify)]
+    B --> I[SGE Agent]
+    I --> J[GroqCloud - GPT OSS 20B]
+    J --> I
+    I --> B
 ```
+
+### Transactional Outbox
+
+Os eventos de saída de estoque são persistidos junto com
+a transação de negócio, permitindo que a entrega ao serviço
+Notify seja realizada posteriormente.
+
+Características:
+
+- Persistência de eventos no PostgreSQL.
+- Identificadores únicos por evento.
+- Retentativas automáticas com backoff exponencial.
+- Controle de concorrência com leases temporários.
+- Registro de tentativas, erros e confirmação de envio.
+- Recebimento idempotente pelo serviço Notify.
+- Processamento por comando Django e endpoint autenticado.
+
+O padrão oferece entrega com possibilidade de repetição
+(at-least-once), enquanto a idempotência reduz o risco
+de efeitos duplicados.
+
+### Processamento de eventos
+
+O processamento pode ser executado manualmente:
+
+```bash
+python manage.py process_outbox
+```
+
+Em produção, o GitHub Actions possui um workflow
+configurado para executar o processamento periodicamente.
+
+### Serviço de notificações
+
+O Notify é uma aplicação independente responsável
+pelo recebimento e armazenamento de eventos do SGE.
+
+- Repositório: https://github.com/JoaoEmanoell/notify
+- Hospedagem: Render
+- Banco de dados: PostgreSQL no Neon
+
+## 🤖 Inteligência artificial — SGE Agent
+
+O agente utiliza inteligência artificial na nuvem
+para interpretar indicadores de estoque e vendas.
+
+### Tecnologias
+
+- GroqCloud
+- OpenAI Python SDK
+- Modelo: `openai/gpt-oss-20b`
+
+### Funcionalidades
+
+- Análise de estoque e movimentações recentes.
+- Identificação de produtos com menor cobertura estimada.
+- Sugestões de avaliação de reposição.
+- Identificação de produtos sem vendas recentes.
+- Resumo financeiro determinístico.
+- Tratamento de históricos financeiros incompletos.
+
+Os cálculos financeiros são realizados pelo backend,
+enquanto a inteligência artificial interpreta os dados
+e apresenta recomendações.
+
+As recomendações possuem caráter consultivo e devem
+ser avaliadas pelo usuário.
+
+### Configuração
+
+```env
+OPENAI_API_KEY=SUA_CHAVE_GROQ
+OPENAI_BASE_URL=https://api.groq.com/openai/v1
+OPENAI_MODEL=openai/gpt-oss-20b
+```
+
+A integração não depende de ngrok ou de um servidor
+de inteligência artificial executado no computador local.
+
+A disponibilidade da análise depende do provedor externo
+e dos limites de utilização da API.
 
 ## ⚙️ Instalação e execução local
 
