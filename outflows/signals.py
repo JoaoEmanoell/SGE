@@ -1,4 +1,4 @@
-
+import uuid
 import logging
 import requests
 
@@ -50,6 +50,9 @@ def send_outflow_event(sender, instance, created, **kwargs):
         return
 
     data = {
+        'event_id': str(uuid.uuid4()),
+        'outflow_id': instance.pk,
+        'event_type': 'create_outflow',
         'event_type': 'create_outflow',
         'timestamp': timezone.now().isoformat(),
         'product': instance.product.title,
