@@ -1,3 +1,6 @@
+import uuid
+
+from django.utils import timezone
 from django.db import models, transaction, router
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
@@ -114,3 +117,33 @@ class Outflow(models.Model):
 
     def __str__(self):
         return str(self.product)
+class OutboxEvent(models.Model):
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False,
+    )
+
+    payload = models.JSONField()
+    attempts = models.PositiveIntegerField(default=0)
+    next_attempt_at = models.DateTimeField(default=timezone.now)
+
+    sent_at = models.DateTimeField(null=True, blank=True)
+    last_error = models.TextField(blank=True, default='')
+
+    lease_token = models.UUIDField(null=True, blank=True)
+    lease_until = models.DateTimeField(null=True, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['created_at']
+        indexes = [
+            models.Index(
+                fields=['sent_at', 'next_attempt_at'],
+                name='outbox_pending_idx',
+            ),
+        ]
+
+    def __str__(self):
+        return str(self.id)

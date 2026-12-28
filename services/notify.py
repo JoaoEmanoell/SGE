@@ -27,7 +27,7 @@ class Notify:
             headers={
                 'X-Webhook-Token': self.__token,
             },
-            timeout=10,
+            timeout=(5, 90),
         )
 
         response.raise_for_status()

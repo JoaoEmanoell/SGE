@@ -1,3 +1,4 @@
+from outflows.outbox_views import process_outbox_view
 from django.contrib import admin
 from django.urls import path, include
 from django.contrib.auth import views as auth_views
@@ -22,4 +23,10 @@ urlpatterns = [
     path('', include('products.urls')),
 
     path('ai/generate/', generate_analysis, name='ai_generate'),
+
+    path(
+        'internal/outbox/process/',
+        process_outbox_view,
+        name='process_outbox',
+    ),
 ]

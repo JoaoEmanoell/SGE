@@ -6,8 +6,9 @@ from categories.models import Category
 from suppliers.models import Suppliers
 from products.models import Product
 from inflows.models import Inflow
-from outflows.models import Outflow
+from outflows.models import Outflow, OutboxEvent
 from django.db import IntegrityError, transaction
+
 
 
 class OutflowTestCase(TestCase):
@@ -47,6 +48,56 @@ class OutflowTestCase(TestCase):
             product=self.product,
             quantity=quantity,
             description='Saída de teste'
+        )
+
+    def test_outflow_creates_outbox_event(self):
+        outflow = self.create_outflow()
+
+        event = OutboxEvent.objects.get()
+
+        self.assertEqual(
+            event.payload['outflow_id'],
+            outflow.pk
+        )
+        self.assertEqual(
+            event.payload['event_id'],
+            str(event.id)
+        )
+        self.assertEqual(
+            event.payload['event_type'],
+            'create_outflow'
+        )
+        self.assertIsNone(event.sent_at)
+
+    def test_invalid_outflow_has_no_event(self):
+        with self.assertRaises(ValidationError):
+            self.create_outflow(150)
+
+        self.assertEqual(OutboxEvent.objects.count(), 0)
+        self.assertEqual(Outflow.objects.count(), 0)
+
+    def test_outbox_transaction_rollback(self):
+        with self.assertRaises(RuntimeError):
+            with transaction.atomic():
+                self.create_outflow(30)
+                raise RuntimeError('Falha simulada')
+
+        self.product.refresh_from_db()
+
+        self.assertEqual(self.product.quantity, 100)
+        self.assertEqual(Outflow.objects.count(), 0)
+        self.assertEqual(OutboxEvent.objects.count(), 0)
+
+    def test_multiple_outflows_have_distinct_events(self):
+        self.create_outflow(10)
+        self.create_outflow(20)
+
+        events = OutboxEvent.objects.all()
+
+        self.assertEqual(events.count(), 2)
+        self.assertEqual(
+            len(set(events.values_list('id', flat=True))),
+            2
         )
 
     def test_outflow_creation(self):
